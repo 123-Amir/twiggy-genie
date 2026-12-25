@@ -1,0 +1,11 @@
+{
+  "models": {
+    "claude-sonnet-5-5": {
+      "input_usd_per_mtok": 2.0,
+      "output_usd_per_mtok": 10.0,
+      "source": "https://www.anthropic.com/claude/sonnet and Anthropic's published model pricing PDF (prices effective 2026-10-15)",
+      "retrieved": "2026-12-23",
+      "notes": "Standard global pricing, no caching or batch discount applied."
+    }
+  }
+}

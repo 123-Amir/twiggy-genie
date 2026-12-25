@@ -1,0 +1,2 @@
+ALTER TABLE "Order" ADD COLUMN "budgetExceededBy" INTEGER NOT NULL DEFAULT 0,
+ADD COLUMN "approvalMethod" TEXT;

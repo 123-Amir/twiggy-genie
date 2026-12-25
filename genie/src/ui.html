@@ -1,0 +1,361 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Twiggy Genie</title>
+<style>
+  :root { --bg:#fafafa; --card:#fff; --ink:#1b1b1f; --mute:#6b6b76; --line:#e4e4ea; --accent:#e8590c; --ok:#2b8a3e; --bad:#c92a2a; --wait:#b08900; }
+  @media (prefers-color-scheme: dark) { :root { --bg:#141416; --card:#1d1d21; --ink:#f1f1f4; --mute:#9a9aa6; --line:#2e2e35; --accent:#ff8a4c; --ok:#69db7c; --bad:#ff8787; --wait:#ffd43b; } }
+  * { box-sizing: border-box; }
+  body { margin:0; font:15px/1.45 system-ui, sans-serif; background:var(--bg); color:var(--ink); }
+  header { padding:12px 16px; border-bottom:1px solid var(--line); font-weight:600; display:flex; gap:8px; align-items:center; }
+  header span { color:var(--accent); }
+  main { display:grid; grid-template-columns: 1fr 320px; gap:16px; max-width:1100px; margin:0 auto; padding:16px; height:calc(100vh - 49px); }
+  @media (max-width: 800px) { main { grid-template-columns: 1fr; height:auto; } }
+  section { background:var(--card); border:1px solid var(--line); border-radius:12px; padding:12px; min-height:0; }
+  #chat { display:flex; flex-direction:column; height:100%; }
+  #log { flex:1; overflow:auto; display:flex; flex-direction:column; gap:10px; padding:4px; }
+  .msg { max-width:88%; padding:8px 12px; border-radius:12px; white-space:pre-wrap; word-wrap:break-word; }
+  .user { align-self:flex-end; background:var(--accent); color:#fff; }
+  .bot { align-self:flex-start; background:var(--bg); border:1px solid var(--line); }
+  .trace { align-self:flex-start; font-size:13px; color:var(--mute); display:flex; gap:6px; align-items:center; }
+  .trace b { font-weight:600; }
+  .trace code { white-space:pre-wrap; overflow-wrap:anywhere; color:var(--ink); }
+  .running::before { content:"⏳"; } .ok::before { content:"✓"; color:var(--ok); } .error::before { content:"✗"; color:var(--bad); } .waiting::before { content:"⏸"; color:var(--wait); }
+  form { display:flex; gap:8px; margin-top:8px; }
+  input, button, select { font:inherit; padding:8px 10px; border-radius:8px; border:1px solid var(--line); background:var(--card); color:var(--ink); }
+  input[type=text] { flex:1; }
+  button { background:var(--accent); color:#fff; border-color:var(--accent); cursor:pointer; }
+  button:disabled { opacity:.5; cursor:default; }
+  h2 { font-size:14px; margin:0 0 8px; color:var(--mute); text-transform:uppercase; letter-spacing:.04em; }
+  .row { display:flex; justify-content:space-between; gap:8px; padding:3px 0; }
+  .warn { color:var(--bad); font-size:13px; margin-top:6px; }
+  #setup { display:grid; gap:8px; margin-bottom:8px; } #setup[hidden] { display:none; }
+  #account, #profile { display:grid; gap:8px; } #profile[hidden], #account[hidden] { display:none; }
+  .account-fields { display:grid; grid-template-columns:repeat(auto-fit,minmax(150px,1fr)); gap:6px; }
+  #account form, #profile form { display:grid; gap:6px; }
+  .small { font-size:13px; color:var(--mute); }
+</style>
+</head>
+<body>
+<header><span>●</span> Twiggy Genie</header>
+<main>
+  <section id="chat">
+    <div id="setup">
+      <div id="account">
+        <div class="small">Create an account or sign in to manage your delivery profile.</div>
+        <form id="loginForm">
+          <strong>Sign in</strong>
+          <div class="account-fields">
+            <input id="loginEmail" type="email" placeholder="Email" autocomplete="username" required maxlength="200">
+            <input id="loginPassword" type="password" placeholder="Password" autocomplete="current-password" required minlength="10" maxlength="200">
+          </div>
+          <button type="submit">Sign in</button>
+        </form>
+        <form id="signupForm">
+          <strong>Create account</strong>
+          <div class="account-fields">
+            <input id="signupEmail" type="email" placeholder="Email" autocomplete="email" required maxlength="200">
+            <input id="signupPassword" type="password" placeholder="Password (10+ characters)" autocomplete="new-password" required minlength="10" maxlength="200">
+            <select id="signupDiet"><option>veg</option><option>nonveg</option><option>jain</option><option>eggetarian</option></select>
+            <select id="signupCity"><option>Bengaluru</option><option>Mumbai</option><option>Delhi</option><option>Hyderabad</option><option>Chennai</option><option>Pune</option></select>
+            <input id="signupAllergens" type="text" placeholder="Allergens, comma separated">
+            <input id="signupBudget" type="number" placeholder="Default budget ₹" value="500" min="1" max="1000000" required>
+            <input id="signupAddress" type="text" placeholder="Delivery address" autocomplete="street-address" required minlength="5" maxlength="300">
+          </div>
+          <button type="submit">Create account</button>
+        </form>
+      </div>
+      <div id="profile" hidden>
+        <form id="profileForm">
+          <strong>Your delivery profile</strong>
+          <div class="account-fields">
+            <select id="profileDiet"><option>veg</option><option>nonveg</option><option>jain</option><option>eggetarian</option></select>
+            <select id="profileCity"><option>Bengaluru</option><option>Mumbai</option><option>Delhi</option><option>Hyderabad</option><option>Chennai</option><option>Pune</option></select>
+            <input id="profileAllergens" type="text" placeholder="Allergens, comma separated">
+            <input id="profileBudget" type="number" placeholder="Budget ₹" min="1" max="1000000" required>
+            <input id="profileAddress" type="text" placeholder="Delivery address" autocomplete="street-address" required minlength="5" maxlength="300">
+          </div>
+          <div class="account-fields">
+            <button type="submit">Save profile</button>
+            <button id="logout" type="button">Sign out</button>
+          </div>
+        </form>
+      </div>
+      <div id="accountMessage" class="small" role="status" aria-live="polite"></div>
+      <details>
+        <summary class="small">Use a Twiggy bearer token instead</summary>
+      <input id="token" type="password" placeholder="Bearer token" autocomplete="off">
+      <div id="demo" hidden>
+        <select id="diet"><option>veg</option><option>nonveg</option><option>jain</option><option>eggetarian</option></select>
+        <input id="allergens" type="text" placeholder="allergens, comma separated" style="width:12em">
+        <select id="city"><option>Bengaluru</option><option>Mumbai</option><option>Delhi</option><option>Hyderabad</option><option>Chennai</option><option>Pune</option></select>
+        <input id="budget" type="text" placeholder="budget ₹" style="width:7em">
+        <button id="make" type="button">Create demo user</button>
+      </div>
+      </details>
+    </div>
+    <div id="log" aria-live="polite"></div>
+    <div id="streamState" class="small" role="status" aria-live="polite"></div>
+    <form id="form"><input id="msg" type="text" placeholder="e.g. Find vegetarian food under ₹300" autocomplete="off" maxlength="2000"><button id="send">Send</button></form>
+  </section>
+  <section id="side"><h2>Your cart</h2><div id="cart" class="small">Empty</div></section>
+</main>
+<script>
+"use strict";
+const $ = (id) => document.getElementById(id);
+const log = $("log");
+let conversation = null, busy = false, orderWatcher = null;
+const money = (n) => "₹" + Number(n).toLocaleString("en-IN");
+const allergens = (id) => $(id).value.split(",").map((s) => s.trim()).filter(Boolean);
+const terminal = (status) => status === "DELIVERED" || status === "CANCELLED";
+const statusText = (status) => ({
+  PLACED: "Order placed and sent to the restaurant.",
+  ACCEPTED: "The restaurant accepted your order.",
+  PREPARING: "Your food is being prepared.",
+  OUT_FOR_DELIVERY: "Your order is out for delivery.",
+  DELIVERED: "Your order has been delivered.",
+  CANCELLED: "Your order was cancelled.",
+}[status] || "Order status: " + status);
+
+fetch("/config").then((r) => r.json()).then((c) => { $("demo").hidden = !c.demo; });
+
+function bubble(cls, text) { const d = document.createElement("div"); d.className = "msg " + cls; d.textContent = text; log.append(d); log.scrollTop = log.scrollHeight; return d; }
+function trace(map, e) {
+  let d = map.get(e.id);
+  if (!d) { d = document.createElement("div"); map.set(e.id, d); log.append(d); }
+  d.className = "trace " + e.status;
+  d.textContent = "";
+  const b = document.createElement("b"); b.textContent = e.label; d.append(b);
+  if (e.detail && e.status !== "running") d.append(" " + e.detail);
+  if (e.arguments) {
+    const args = document.createElement("code");
+    args.textContent = JSON.stringify(e.arguments);
+    d.append(args);
+  }
+  log.scrollTop = log.scrollHeight;
+}
+function renderCart(c) {
+  const box = $("cart"); box.textContent = "";
+  if (!c.lines.length) { box.textContent = "Empty"; return; }
+  const h = document.createElement("div"); h.textContent = c.restaurant_name; h.style.fontWeight = "600"; box.append(h);
+  for (const l of c.lines) {
+    const r = document.createElement("div"); r.className = "row";
+    const a = document.createElement("span"); a.textContent = l.quantity + " × " + l.name;
+    const b = document.createElement("span"); b.textContent = money(l.line_total);
+    r.append(a, b); box.append(r);
+  }
+  const t = document.createElement("div"); t.className = "row"; t.style.fontWeight = "600";
+  t.append(Object.assign(document.createElement("span"), { textContent: "Total" }), Object.assign(document.createElement("span"), { textContent: money(c.total) }));
+  box.append(t);
+  for (const w of c.warnings) box.append(Object.assign(document.createElement("div"), { className: "warn", textContent: w.detail }));
+}
+
+$("make").onclick = async () => {
+  orderWatcher?.abort(); orderWatcher = null;
+  const res = await fetch("/demo-session", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({
+    diet: $("diet").value, city: $("city").value,
+    allergens: $("allergens").value.split(",").map((s) => s.trim()).filter(Boolean),
+    ...($("budget").value ? { budget: Number($("budget").value) } : {}) }) });
+  const body = await res.json();
+  if (body.token) { $("token").value = body.token; bubble("bot", "Demo user ready. What would you like to eat?"); }
+  else bubble("bot", "Could not create a demo user.");
+};
+
+async function submitAccount(path, payload) {
+  orderWatcher?.abort(); orderWatcher = null;
+  const res = await fetch(path, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(payload) });
+  const body = await res.json().catch(() => ({}));
+  if (!res.ok || !body.token) throw new Error(body.error?.message || body.error || "Account request failed.");
+  $("token").value = body.token;
+  $("account").hidden = true;
+  $("profile").hidden = false;
+  await loadProfile();
+  $("loginPassword").value = "";
+  $("signupPassword").value = "";
+  bubble("bot", "Signed in. What would you like to eat?");
+}
+
+$("loginForm").onsubmit = async (ev) => {
+  ev.preventDefault();
+  $("accountMessage").textContent = "";
+  try {
+    await submitAccount("/auth/login", { email: $("loginEmail").value.trim(), password: $("loginPassword").value });
+  } catch (error) {
+    $("accountMessage").textContent = error instanceof Error ? error.message : "Could not sign in.";
+  }
+};
+
+$("signupForm").onsubmit = async (ev) => {
+  ev.preventDefault();
+  $("accountMessage").textContent = "";
+  try {
+    await submitAccount("/auth/register", {
+      email: $("signupEmail").value.trim(), password: $("signupPassword").value,
+      profile: {
+        diet: $("signupDiet").value, city: $("signupCity").value,
+        allergens: allergens("signupAllergens"), address: $("signupAddress").value.trim(),
+        budget: Number($("signupBudget").value),
+      },
+    });
+  } catch (error) {
+    $("accountMessage").textContent = error instanceof Error ? error.message : "Could not create account.";
+  }
+};
+
+async function loadProfile() {
+  const res = await fetch("/profile", { headers: { authorization: "Bearer " + $("token").value.trim() } });
+  const body = await res.json().catch(() => ({}));
+  if (!res.ok) throw new Error(body.error?.message || body.error || "Could not load profile.");
+  $("profileDiet").value = body.diet;
+  $("profileCity").value = body.city;
+  $("profileAllergens").value = body.allergens.join(", ");
+  $("profileBudget").value = body.budget ?? "";
+  $("profileAddress").value = body.address ?? "";
+}
+
+$("profileForm").onsubmit = async (ev) => {
+  ev.preventDefault();
+  $("accountMessage").textContent = "";
+  try {
+    const res = await fetch("/profile", {
+      method: "PATCH",
+      headers: { "content-type": "application/json", authorization: "Bearer " + $("token").value.trim() },
+      body: JSON.stringify({
+        diet: $("profileDiet").value, city: $("profileCity").value,
+        allergens: allergens("profileAllergens"), budget: Number($("profileBudget").value),
+        address: $("profileAddress").value.trim(),
+      }),
+    });
+    const body = await res.json().catch(() => ({}));
+    $("accountMessage").textContent = res.ok ? "Profile saved." : (body.error?.message || body.error || "Could not save profile.");
+  } catch {
+    $("accountMessage").textContent = "Connection problem. Profile was not saved.";
+  }
+};
+
+$("logout").onclick = async () => {
+  try {
+    const res = await fetch("/auth/logout", { method: "POST", headers: { authorization: "Bearer " + $("token").value.trim() } });
+    if (!res.ok) {
+      const body = await res.json().catch(() => ({}));
+      $("accountMessage").textContent = body.error?.message || body.error || "Could not sign out.";
+      return;
+    }
+    orderWatcher?.abort(); orderWatcher = null;
+    conversation = null; $("token").value = ""; $("profile").hidden = true; $("account").hidden = false;
+    $("accountMessage").textContent = "Signed out.";
+  } catch {
+    $("accountMessage").textContent = "Connection problem. Could not sign out.";
+  }
+};
+
+function sleep(ms, signal) {
+  return new Promise((resolve) => {
+    const done = () => {
+      clearTimeout(timer);
+      signal.removeEventListener("abort", done);
+      resolve();
+    };
+    const timer = setTimeout(done, ms);
+    signal.addEventListener("abort", done, { once: true });
+  });
+}
+
+async function watchOrder(order, token) {
+  orderWatcher?.abort();
+  const controller = new AbortController();
+  orderWatcher = controller;
+  let lastStatus = order.status;
+  $("streamState").textContent = "Following your order…";
+  while (!controller.signal.aborted && !terminal(lastStatus)) {
+    try {
+      const res = await fetch("/orders/" + encodeURIComponent(order.order_id) + "/events", {
+        headers: { authorization: "Bearer " + token }, signal: controller.signal,
+      });
+      if (!res.ok && [401, 403, 404].includes(res.status)) {
+        $("streamState").textContent = "Live updates stopped: this account cannot access that order.";
+        return;
+      }
+      if (!res.ok) throw new Error("Order updates returned " + res.status);
+      const reader = res.body.getReader(), dec = new TextDecoder();
+      let buffer = "", eventName = "message";
+      for (;;) {
+        const { value, done } = await reader.read();
+        if (done) break;
+        buffer += dec.decode(value, { stream: true });
+        let boundary;
+        while ((boundary = buffer.search(/\r?\n\r?\n/)) >= 0) {
+          const block = buffer.slice(0, boundary);
+          buffer = buffer.slice(boundary).replace(/^\r?\n\r?\n/, "");
+          const lines = block.split(/\r?\n/), data = [];
+          eventName = "message";
+          for (const line of lines) {
+            if (line.startsWith("event:")) eventName = line.slice(6).trim();
+            if (line.startsWith("data:")) data.push(line.slice(5).trim());
+          }
+          if (!data.length) continue;
+          const payload = JSON.parse(data.join("\n"));
+          if (eventName === "error") $("streamState").textContent = payload.message || "Order updates disconnected.";
+          let transitions = eventName === "snapshot" ? payload.timeline || []
+            : eventName === "status" ? [payload] : [];
+          if (eventName === "snapshot") {
+            const known = transitions.findIndex((transition) => transition.status === lastStatus);
+            if (known >= 0) transitions = transitions.slice(known + 1);
+          }
+          for (const transition of transitions) {
+            if (transition.status === lastStatus) continue;
+            lastStatus = transition.status;
+            bubble("bot", statusText(lastStatus));
+          }
+          if (terminal(lastStatus)) break;
+        }
+        if (terminal(lastStatus)) break;
+      }
+      if (terminal(lastStatus)) { $("streamState").textContent = "Order tracking complete."; return; }
+      if (!controller.signal.aborted) $("streamState").textContent = "Order tracking disconnected; reconnecting…";
+    } catch (error) {
+      if (controller.signal.aborted) return;
+      $("streamState").textContent = "Live updates disconnected; reconnecting…";
+    }
+    await sleep(1000, controller.signal);
+  }
+}
+
+$("form").onsubmit = async (ev) => {
+  ev.preventDefault();
+  const message = $("msg").value.trim(), token = $("token").value.trim();
+  if (!message || busy) return;
+  if (!token) { bubble("bot", "Please add a token first."); return; }
+  busy = true; $("send").disabled = true; $("msg").value = ""; $("streamState").textContent = "Genie is working…"; bubble("user", message);
+  const traces = new Map(); let current = null;
+  try {
+    const res = await fetch("/chat", { method: "POST", headers: { "content-type": "application/json", authorization: "Bearer " + token },
+      body: JSON.stringify({ message, ...(conversation ? { conversation_id: conversation } : {}) }) });
+    if (!res.ok) { bubble("bot", "Error: " + ((await res.json().catch(() => ({}))).error || res.status)); return; }
+    const reader = res.body.getReader(), dec = new TextDecoder(); let buf = "";
+    for (;;) {
+      const { value, done } = await reader.read(); if (done) break;
+      buf += dec.decode(value, { stream: true });
+      let i; while ((i = buf.indexOf("\n\n")) >= 0) {
+        const line = buf.slice(0, i); buf = buf.slice(i + 2);
+        if (!line.startsWith("data: ")) continue;
+        const e = JSON.parse(line.slice(6));
+        if (e.type === "conversation") conversation = e.id;
+        else if (e.type === "text") { if (!current) current = bubble("bot", ""); current.textContent += e.delta; log.scrollTop = log.scrollHeight; }
+        else if (e.type === "trace") { current = null; trace(traces, e); }
+        else if (e.type === "cart") renderCart(e.cart);
+        else if (e.type === "error") bubble("bot", e.message);
+        else if (e.type === "order") {
+          if (e.order?.order_id && !terminal(e.order.status)) void watchOrder(e.order, token);
+        }
+        else if (e.type === "done") $("streamState").textContent = "Ready.";
+      }
+    }
+  } catch { bubble("bot", "Connection problem. Please try again. Your cart and order status are unchanged."); $("streamState").textContent = "Connection error."; }
+  finally { busy = false; $("send").disabled = false; $("msg").focus(); }
+};
+</script>
+</body>
+</html>
